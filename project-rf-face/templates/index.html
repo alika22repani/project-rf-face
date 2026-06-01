@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Face Detector</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 700;
+            font-size: 1.3rem;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 40px 0 30px;
+        }
+
+        .hero h1 {
+            color: #fff;
+            font-weight: 800;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .hero p {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1rem;
+            max-width: 450px;
+            margin: 0 auto 30px;
+        }
+
+        .badge-info {
+            display: inline-block;
+            background: rgba(167, 139, 250, 0.15);
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            color: #c4b5fd;
+            border-radius: 20px;
+            padding: 5px 16px;
+            font-size: 0.8rem;
+            margin-bottom: 20px;
+        }
+
+        .card-glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .upload-area:hover {
+            border-color: #a78bfa;
+            background: rgba(167, 139, 250, 0.05);
+        }
+
+        .upload-area input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+
+        #preview-container {
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #preview {
+            max-width: 100%;
+            max-height: 260px;
+            border-radius: 12px;
+            border: 2px solid rgba(167, 139, 250, 0.4);
+            object-fit: cover;
+        }
+
+        .file-name {
+            color: #c4b5fd;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+
+        .btn-detect {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #a78bfa, #7c3aed);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-detect:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(124, 58, 237, 0.4);
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 12, 41, 0.92);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 4px solid rgba(167, 139, 250, 0.2);
+            border-top: 4px solid #a78bfa;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .loading-sub {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        /* History */
+        .history-title {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+        }
+
+        .history-img {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid rgba(167, 139, 250, 0.3);
+        }
+
+        .history-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .label-ai {
+            color: #f87171;
+        }
+
+        .label-real {
+            color: #4ade80;
+        }
+
+        .history-conf {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Stats */
+        .stat-box {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-number {
+            color: #a78bfa;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">🔍 Menganalisis Wajah...</div>
+        <div class="loading-sub">Model sedang memproses gambar kamu</div>
+    </div>
+
+    <div class="container" style="max-width: 900px;">
+        <!-- Hero -->
+        <div class="hero">
+            <span class="badge-info">✨ Powered by Random Forest + HOG Features</span>
+            <h1>🔍 AI Face Detector</h1>
+            <p>Upload foto wajah dan deteksi apakah itu wajah manusia asli atau hasil generasi AI</p>
+        </div>
+
+        <div class="row g-4">
+            <!-- Upload Card -->
+            <div class="col-lg-7">
+                <div class="card-glass">
+                    <h5 style="color:white; font-weight:700; margin-bottom:20px;">📤 Upload Gambar</h5>
+
+                    {% if error %}
+                    <div class="alert-error">⚠️ {{ error }}</div>
+                    {% endif %}
+
+                    <form action="/predict" method="POST" enctype="multipart/form-data" id="uploadForm">
+                        <div class="upload-area" id="uploadArea">
+                            <input type="file" name="file" id="fileInput" accept="image/*">
+                            <div class="upload-icon">🖼️</div>
+                            <div class="upload-text">
+                                <strong style="color:white;">Klik untuk upload gambar</strong><br>
+                                PNG, JPG, JPEG supported
+                            </div>
+                        </div>
+
+                        <div id="preview-container">
+                            <img id="preview" src="" alt="Preview">
+                            <div class="file-name" id="fileName"></div>
+                        </div>
+
+                        <button type="submit" class="btn-detect" id="detectBtn">
+                            🚀 Deteksi Sekarang
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Panel -->
+            <div class="col-lg-5">
+                <!-- Stats -->
+                <div class="card-glass mb-4">
+                    <h5 style="color:white; font-weight:700; margin-bottom:20px;">📊 Info Model</h5>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <div class="stat-box">
+                                <div class="stat-number">99.95%</div>
+                                <div class="stat-label">Akurasi</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-box">
+                                <div class="stat-number">9.6K</div>
+                                <div class="stat-label">Dataset</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-box">
+                                <div class="stat-number">200</div>
+                                <div class="stat-label">Trees</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-box">
+                                <div class="stat-number">HOG</div>
+                                <div class="stat-label">Features</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History -->
+                {% if history %}
+                <div class="card-glass">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="history-title mb-0">🕐 Riwayat Deteksi</div>
+                        <form action="/clear-history" method="POST">
+                            <button type="submit"
+                                style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#f87171; border-radius:8px; padding:4px 12px; font-size:0.75rem; cursor:pointer;">
+                                🗑️ Hapus
+                            </button>
+                        </form>
+                    </div>
+                    {% for item in history %}
+                    <div class="history-item">
+                        <img src="{{ url_for('static', filename=item.img_path) }}" class="history-img">
+                        <div>
+                            <div
+                                class="history-label {% if 'AI' in item.label %}label-ai{% else %}label-real{% endif %}">
+                                {% if 'AI' in item.label %}🤖 {{ item.label }}{% else %}👤 {{ item.label }}{% endif %}
+                            </div>
+                            <div class="history-conf">Keyakinan: {{ item.confidence }}%</div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const previewContainer = document.getElementById('preview-container');
+        const fileName = document.getElementById('fileName');
+        const uploadForm = document.getElementById('uploadForm');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+
+        fileInput.addEventListener('change', function () {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    preview.src = e.target.result;
+                    previewContainer.style.display = 'block';
+                    fileName.textContent = '📎 ' + file.name;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        uploadForm.addEventListener('submit', function () {
+            loadingOverlay.classList.add('active');
+        });
+    </script>
+</body>
+
+</html>
